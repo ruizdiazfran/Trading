@@ -1,0 +1,481 @@
+﻿<Window x:Class="SecFilings.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:SecFilings.Wpf"
+        mc:Ignorable="d"
+        Title="SEC Filings — últimos 30 días"
+        Height="780"
+        Width="1080"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppWindowBackgroundBrush}"
+        Foreground="{DynamicResource AppWindowForegroundBrush}">
+    <Window.Resources>
+        <local:FilingRowBackgroundConverter x:Key="FilingRowBackgroundConverter" />
+    </Window.Resources>
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_Configuración">
+                <MenuItem Header="_Opciones y contadores…"
+                          Click="Settings_OnClick" />
+                <Separator />
+                <MenuItem Header="_Tema">
+                    <MenuItem x:Name="ThemeLightMenuItem"
+                              Header="_Claro"
+                              IsCheckable="True"
+                              StaysOpenOnClick="True"
+                              Click="ThemeLight_OnClick" />
+                    <MenuItem x:Name="ThemeDarkMenuItem"
+                              Header="_Oscuro"
+                              IsCheckable="True"
+                              StaysOpenOnClick="True"
+                              Click="ThemeDark_OnClick" />
+                </MenuItem>
+            </MenuItem>
+            <MenuItem Header="_Empresas">
+                <MenuItem Header="Gestionar lista de empresas…"
+                          Click="ManageWatchlist_OnClick" />
+                <MenuItem Header="Eventos corporativos y calendario…"
+                          Click="CompanyEvents_OnClick" />
+                <MenuItem Header="Añadir _evento propio al calendario…"
+                          Click="AddUserOwnEvent_OnClick" />
+            </MenuItem>
+            <MenuItem Header="A_yuda">
+                <MenuItem Header="_Ver registro…"
+                          Click="ViewLog_OnClick" />
+                <MenuItem Header="Abrir carpeta de registros (_log)"
+                          Click="OpenLogsFolder_OnClick" />
+            </MenuItem>
+        </Menu>
+        <DockPanel Margin="12">
+        <Border DockPanel.Dock="Top"
+                Margin="0,0,0,8"
+                Padding="10,8"
+                Background="{DynamicResource PanelQuotesBackgroundBrush}"
+                BorderBrush="{DynamicResource PanelQuotesBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+            <DockPanel>
+                <TextBlock x:Name="QuotesFooterText"
+                           DockPanel.Dock="Bottom"
+                           Margin="0,8,0,0"
+                           FontSize="10"
+                           Foreground="{DynamicResource QuotesFooterForegroundBrush}"
+                           TextWrapping="Wrap" />
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="QuotesPanel" Orientation="Horizontal" />
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="RefreshButton"
+                    Content="Actualizar lista"
+                    Padding="12,6"
+                    Click="RefreshButton_OnClick" />
+            <Button x:Name="SyncButton"
+                    Content="Sincronizar ahora"
+                    Padding="12,6"
+                    Margin="8,0,0,0"
+                    Click="SyncButton_OnClick" />
+            <TextBlock x:Name="SyncAndQuotaLineText"
+                       VerticalAlignment="Center"
+                       Margin="12,0,12,0"
+                       FontSize="11"
+                       Foreground="{DynamicResource StatusMutedForegroundBrush}"
+                       TextWrapping="Wrap"
+                       MaxWidth="360" />
+            <TextBlock x:Name="StatusText"
+                       VerticalAlignment="Center"
+                       Margin="0,0,0,0"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+        <Border DockPanel.Dock="Top"
+                Margin="0,0,0,10"
+                Padding="10"
+                BorderBrush="{DynamicResource CalendarPanelBorderBrush}"
+                BorderThickness="1"
+                Background="{DynamicResource CalendarPanelBackgroundBrush}"
+                CornerRadius="4"
+                MaxHeight="420">
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <local:FilingsCalendarControl x:Name="FilingsCalendar"
+                                              CalendarMarkMouseEnter="FilingsCalendar_OnCalendarMarkMouseEnter"
+                                              CalendarMarkClick="FilingsCalendar_OnCalendarMarkClick" />
+            </ScrollViewer>
+        </Border>
+        <StackPanel DockPanel.Dock="Bottom"
+                    Orientation="Horizontal"
+                    Margin="0,8,0,0">
+            <Button x:Name="MultiAnalysisButton"
+                    Content="Análisis múltiple…"
+                    Padding="12,6"
+                    IsEnabled="False"
+                    Click="MultiAnalysisButton_OnClick"
+                    ToolTipService.ToolTip="Marca al menos dos envíos SEC (columna a la izquierda) y abre un análisis conjunto con Claude. No aplica a noticias ni eventos." />
+        </StackPanel>
+        <DataGrid x:Name="FilingsGrid"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="False"
+                  CanUserAddRows="False"
+                  SelectionMode="Single"
+                  RowBackground="Transparent"
+                  AlternatingRowBackground="Transparent"
+                  BorderBrush="{DynamicResource DataGridBorderBrush}"
+                  HorizontalGridLinesBrush="{DynamicResource DataGridGridLineBrush}"
+                  Foreground="{DynamicResource AppWindowForegroundBrush}"
+                  Background="Transparent"
+                  GridLinesVisibility="Horizontal"
+                  ColumnHeaderHeight="NaN"
+                  MouseDoubleClick="FilingsGrid_OnMouseDoubleClick">
+            <DataGrid.Resources>
+                <Style TargetType="DataGridCell">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderThickness" Value="0" />
+                </Style>
+            </DataGrid.Resources>
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="Background"
+                            Value="{Binding Converter={StaticResource FilingRowBackgroundConverter}}" />
+                    <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background"
+                                    Value="{DynamicResource DataGridRowSelectedBackgroundBrush}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header=""
+                                        Width="40"
+                                        IsReadOnly="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Loaded="BatchAnalysisCheck_Loaded"
+                                      Click="BatchAnalysisCheck_Click">
+                                <CheckBox.Style>
+                                    <Style TargetType="CheckBox">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsNewsRow}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsImportantDate}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Id}" Value="0">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </CheckBox.Style>
+                            </CheckBox>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Fecha"
+                                    Binding="{Binding FilingDate}"
+                                    Width="100"
+                                    IsReadOnly="True" />
+                <DataGridTemplateColumn Width="132"
+                                        CanUserSort="False"
+                                        IsReadOnly="True">
+                    <DataGridTemplateColumn.Header>
+                        <StackPanel Margin="2"
+                                    MinWidth="108"
+                                    ToolTipService.ToolTip="Filtro por favorito (columna ★) y marcar favoritos en cada fila.">
+                            <TextBlock Text="★ / favoritos"
+                                       FontSize="10"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource LabelForegroundBrush}"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                            <ComboBox x:Name="FavoriteFilterCombo"
+                                      Margin="0,4,0,0"
+                                      Padding="4,2"
+                                      FontSize="11"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="FavoriteFilterCombo_OnSelectionChanged" />
+                        </StackPanel>
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="Transparent"
+                                    Cursor="Hand"
+                                    Padding="4,0"
+                                    MouseLeftButtonDown="FavoriteStar_OnMouseLeftButtonDown"
+                                    ToolTipService.ToolTip="Marcar o quitar favorito (se destaca en el calendario)">
+                                <TextBlock HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           FontSize="16"
+                                           FontFamily="Segoe UI Symbol">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="☆" />
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource StarEmptyForegroundBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                    <Setter Property="Text" Value="★" />
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource StarFavoriteForegroundBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="A/B"
+                                        Width="76"
+                                        IsReadOnly="True">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Grid MinHeight="22">
+                                <TextBlock HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           FontSize="11"
+                                           PreviewMouseLeftButtonDown="AbColumnPlaceholder_OnPreviewMouseDown">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Setter Property="Text" Value="—" />
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource MutedIconForegroundBrush}" />
+                                            <Setter Property="FontWeight" Value="Normal" />
+                                            <Setter Property="ToolTip" Value="{x:Null}" />
+                                            <Setter Property="Cursor" Value="Arrow" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsImportantDate}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Setter Property="FontSize" Value="12" />
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsNewsRow}" Value="True" />
+                                                        <Condition Binding="{Binding HasNewsSummary}" Value="False" />
+                                                        <Condition Binding="{Binding IsNewsLeida}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Setter Property="FontSize" Value="12" />
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsNewsRow}" Value="True" />
+                                                        <Condition Binding="{Binding HasNewsSummary}" Value="True" />
+                                                        <Condition Binding="{Binding IsNewsLeida}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Setter Property="Text" Value="R" />
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource NewsResumenForegroundBrush}" />
+                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                    <Setter Property="FontSize" Value="12" />
+                                                    <Setter Property="ToolTip"
+                                                            Value="Resumen de noticia en chat. Clic para abrir." />
+                                                    <Setter Property="Cursor" Value="Hand" />
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsNewsRow}" Value="True" />
+                                                        <Condition Binding="{Binding IsNewsLeida}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Setter Property="Text" Value="Leída" />
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource NewsLeidaForegroundBrush}" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                    <Setter Property="FontSize" Value="11" />
+                                                    <Setter Property="ToolTip"
+                                                            Value="Resumen generado y visto. Clic para abrir." />
+                                                    <Setter Property="Cursor" Value="Hand" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Center"
+                                            ToolTipService.ToolTip="Análisis guardados: A inversor, B riesgos. Clic en A/B verde o azul para abrir ese análisis. (No aplica a evento ni noticia.)">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsImportantDate}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsNewsRow}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="A"
+                                               FontWeight="Bold"
+                                               Margin="0,0,8,0"
+                                               PreviewMouseLeftButtonDown="AnalysisIconA_OnPreviewMouseDown">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground"
+                                                        Value="{DynamicResource AnalysisIdleForegroundBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasAnalysisA}" Value="True">
+                                                        <Setter Property="Foreground"
+                                                                Value="{DynamicResource AnalysisAForegroundBrush}" />
+                                                        <Setter Property="Cursor" Value="Hand" />
+                                                        <Setter Property="ToolTip" Value="Abrir análisis A (inversor)" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="B"
+                                               FontWeight="Bold"
+                                               PreviewMouseLeftButtonDown="AnalysisIconB_OnPreviewMouseDown">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground"
+                                                        Value="{DynamicResource AnalysisIdleForegroundBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasAnalysisB}" Value="True">
+                                                        <Setter Property="Foreground"
+                                                                Value="{DynamicResource AnalysisBForegroundBrush}" />
+                                                        <Setter Property="Cursor" Value="Hand" />
+                                                        <Setter Property="ToolTip" Value="Abrir análisis B (riesgos)" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="108"
+                                        CanUserSort="False"
+                                        IsReadOnly="True">
+                    <DataGridTemplateColumn.Header>
+                        <StackPanel Margin="2"
+                                    MinWidth="96"
+                                    ToolTipService.ToolTip="Filtra por tipo de Form: envíos SEC (p. ej. 8-K), Noticia o categoría de evento corporativo.">
+                            <TextBlock Text="Form"
+                                       FontSize="10"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource LabelForegroundBrush}" />
+                            <ComboBox x:Name="FormFilterCombo"
+                                      Margin="0,4,0,0"
+                                      Padding="4,2"
+                                      FontSize="11"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="FormFilterCombo_OnSelectionChanged" />
+                        </StackPanel>
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Form}"
+                                       VerticalAlignment="Center"
+                                       Margin="4,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Empresa"
+                                    Binding="{Binding CompanyName}"
+                                    Width="*"
+                                    IsReadOnly="True" />
+                <DataGridTextColumn Header="Descripción"
+                                    Binding="{Binding PrimaryDocDescription}"
+                                    Width="2*"
+                                    IsReadOnly="True" />
+                <DataGridTextColumn Header="Accession"
+                                    Binding="{Binding AccessionNumber}"
+                                    Width="180"
+                                    IsReadOnly="True" />
+                <DataGridTemplateColumn Header="Análisis"
+                                        Width="72"
+                                        IsReadOnly="True">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Grid MinHeight="26">
+                                <TextBlock Text="—"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource MutedIconForegroundBrush}"
+                                           ToolTipService.ToolTip="Fila de evento corporativo (sin envío SEC); no se puede analizar aquí.">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsImportantDate}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <Button Click="NewsSummarize_OnClick"
+                                        ToolTipService.ToolTip="Resumen: texto scrapeado, resumen Claude y chat."
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Padding="6,4"
+                                        Cursor="Hand"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsNewsRow}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock FontFamily="Segoe MDL2 Assets"
+                                               Text="&#xE945;"
+                                               FontSize="16"
+                                               Foreground="{DynamicResource SummarizeIconForegroundBrush}" />
+                                </Button>
+                                <Button Click="AnalyzeButton_OnClick"
+                                        ToolTipService.ToolTip="Analizar envío SEC con Claude (enfoques A/B)."
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Padding="8,4"
+                                        Cursor="Hand"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsImportantDate}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsNewsRow}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <TextBlock FontFamily="Segoe MDL2 Assets"
+                                               Text="&#xE9D9;"
+                                               FontSize="16"
+                                               Foreground="{DynamicResource AnalyzeIconForegroundBrush}" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+        </DockPanel>
+    </DockPanel>
+</Window>

@@ -1,0 +1,76 @@
+<Window x:Class="SecFilings.Wpf.QuoteChartWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cotización"
+        Height="520"
+        Width="800"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Loaded="Window_OnLoaded">
+    <DockPanel Margin="12">
+        <TextBlock x:Name="TitleText"
+                   DockPanel.Dock="Top"
+                   FontSize="16"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,8"
+                   TextWrapping="Wrap" />
+
+        <StackPanel x:Name="RangePanel"
+                    DockPanel.Dock="Top"
+                    Orientation="Horizontal"
+                    Margin="0,0,0,8">
+            <TextBlock Text="Periodo:"
+                       VerticalAlignment="Center"
+                       Margin="0,0,10,0"
+                       Foreground="Gray" />
+            <RadioButton x:Name="RangeOneDay"
+                         GroupName="ChartRange"
+                         Content="1 día"
+                         Tag="OneDay"
+                         IsChecked="True"
+                         Margin="0,0,12,0"
+                         VerticalAlignment="Center" />
+            <RadioButton GroupName="ChartRange"
+                         Content="1 semana"
+                         Tag="OneWeek"
+                         Margin="0,0,12,0"
+                         VerticalAlignment="Center" />
+            <RadioButton GroupName="ChartRange"
+                         Content="1 mes"
+                         Tag="OneMonth"
+                         Margin="0,0,12,0"
+                         VerticalAlignment="Center" />
+            <RadioButton GroupName="ChartRange"
+                         Content="3 meses"
+                         Tag="ThreeMonths"
+                         VerticalAlignment="Center" />
+        </StackPanel>
+
+        <TextBlock x:Name="MinMaxText"
+                   DockPanel.Dock="Top"
+                   FontSize="12"
+                   Foreground="#37474F"
+                   Margin="0,0,0,4" />
+        <TextBlock DockPanel.Dock="Top"
+                   FontSize="10"
+                   Foreground="Gray"
+                   Margin="0,0,0,6"
+                   Text="Velas OHLC: acciones (Yahoo Finance) y Bitcoin (CoinGecko). EUR/USD: línea diaria." />
+
+        <TextBlock x:Name="StatusText"
+                   DockPanel.Dock="Bottom"
+                   Margin="0,10,0,0"
+                   TextWrapping="Wrap"
+                   FontSize="11"
+                   Foreground="Gray" />
+
+        <Border BorderBrush="#E0E0E0"
+                BorderThickness="1"
+                Background="#FAFAFA"
+                CornerRadius="4">
+            <Canvas x:Name="ChartCanvas"
+                    ClipToBounds="True"
+                    SizeChanged="ChartCanvas_OnSizeChanged" />
+        </Border>
+    </DockPanel>
+</Window>

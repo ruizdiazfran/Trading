@@ -1,0 +1,131 @@
+<Window x:Class="SecFilings.Wpf.AnalysisWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Análisis con Claude"
+        Height="780"
+        Width="760"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Loaded="AnalysisWindow_OnLoaded">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2*" MinHeight="120" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="100" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="HeaderText"
+                   TextWrapping="Wrap"
+                   FontWeight="SemiBold" />
+
+        <StackPanel Grid.Row="1"
+                    Orientation="Vertical"
+                    Margin="0,10,0,8">
+            <RadioButton x:Name="LensA"
+                         GroupName="Lens"
+                         Content="A — Inversor / mercado"
+                         IsChecked="True"
+                         Margin="0,0,0,6"
+                         Checked="Lens_OnChecked" />
+            <RadioButton x:Name="LensB"
+                         GroupName="Lens"
+                         Content="B — Riesgos y señales"
+                         Checked="Lens_OnChecked" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    Margin="0,0,0,8">
+            <Button x:Name="RunButton"
+                    Content="Analizar"
+                    Padding="14,6"
+                    Click="RunButton_OnClick" />
+            <TextBlock Text="Historial guardado:"
+                       VerticalAlignment="Center"
+                       Margin="16,0,8,0" />
+            <ComboBox x:Name="HistoryCombo"
+                      Width="360"
+                      VerticalContentAlignment="Center"
+                      SelectionChanged="HistoryCombo_OnSelectionChanged" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="3"
+                   x:Name="SavedHintText"
+                   Foreground="Gray"
+                   FontSize="11"
+                   Margin="0,0,0,6"
+                   TextWrapping="Wrap" />
+
+        <TextBox Grid.Row="4"
+                 x:Name="ResultBox"
+                 Margin="0,0,0,8"
+                 AcceptsReturn="True"
+                 TextWrapping="Wrap"
+                 VerticalScrollBarVisibility="Auto"
+                 HorizontalScrollBarVisibility="Auto"
+                 IsReadOnly="True"
+                 FontFamily="Consolas"
+                 FontSize="12" />
+
+        <TextBlock Grid.Row="5"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,6"
+                   Text="Preguntas al modelo (se guardan por envío y enfoque A/B)" />
+
+        <ListBox x:Name="ChatList"
+                 Grid.Row="6"
+                 Margin="0,0,0,8"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Margin="0,6">
+                        <TextBlock FontWeight="SemiBold"
+                                   Foreground="DarkSlateGray"
+                                   Text="{Binding Prefix}" />
+                        <TextBlock Text="{Binding Body}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Grid Grid.Row="7" Margin="0,0,0,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBox x:Name="QuestionTextBox"
+                     Grid.Row="0"
+                     MinHeight="56"
+                     MaxHeight="120"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto"
+                     FontSize="13"
+                     Padding="6" />
+            <StackPanel Grid.Row="1"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Margin="0,8,0,0">
+                <Button x:Name="SendQuestionButton"
+                        Content="Enviar pregunta"
+                        Padding="14,6"
+                        Click="SendQuestion_OnClick" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Grid.Row="8"
+                   x:Name="DisclaimerText"
+                   Foreground="Gray"
+                   TextWrapping="Wrap"
+                   FontSize="11"
+                   Text="Informativo; no es asesoramiento de inversión ni legal. Análisis y chat se guardan en la base local y se envían a Anthropic." />
+    </Grid>
+</Window>
